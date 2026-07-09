@@ -1,0 +1,68 @@
+import { ValidationError } from "./http/errors.js";
+import { HttpTransport, type FetchLike } from "./http/transport.js";
+import { MoviesResource } from "./resources/movies.js";
+import { QuotesResource } from "./resources/quotes.js";
+
+export interface LotrClientConfig {
+  /** Access token from https://the-one-api.dev/sign-up. Required. */
+  apiKey: string;
+  /** Override the API root. Defaults to the public v2 API. */
+  baseUrl?: string;
+  /** Per-request timeout in milliseconds. Defaults to 10 000. */
+  timeoutMs?: number;
+  /**
+   * Retries after a failed attempt (rate limit, server error, network
+   * failure, timeout). Defaults to 2; set to 0 to disable retrying.
+   */
+  maxRetries?: number;
+  /** Custom fetch implementation (useful for testing or older runtimes). */
+  fetch?: FetchLike;
+}
+
+export const DEFAULT_BASE_URL = "https://the-one-api.dev/v2";
+
+const DEFAULTS = {
+  timeoutMs: 10_000,
+  maxRetries: 2,
+} as const;
+
+/**
+ * Entry point of the SDK.
+ *
+ * ```ts
+ * const client = new LotrClient({ apiKey: process.env.LOTR_API_KEY! });
+ * const movies = await client.movies.list({ filter: { academyAwardWins: gt(0) } });
+ * ```
+ */
+export class LotrClient {
+  /** `/movie` endpoints. */
+  readonly movies: MoviesResource;
+  /** `/quote` endpoints. */
+  readonly quotes: QuotesResource;
+
+  constructor(config: LotrClientConfig) {
+    if (!config?.apiKey || config.apiKey.trim() === "") {
+      throw new ValidationError(
+        "apiKey is required — get one at https://the-one-api.dev/sign-up",
+      );
+    }
+
+    const fetchImpl = config.fetch ?? (globalThis.fetch as FetchLike);
+    if (typeof fetchImpl !== "function") {
+      throw new ValidationError(
+        "No fetch implementation available: pass one via config.fetch or use Node 18+",
+      );
+    }
+
+    const transport = new HttpTransport({
+      apiKey: config.apiKey,
+      baseUrl: config.baseUrl ?? DEFAULT_BASE_URL,
+      timeoutMs: config.timeoutMs ?? DEFAULTS.timeoutMs,
+      maxRetries: config.maxRetries ?? DEFAULTS.maxRetries,
+      fetch: fetchImpl,
+    });
+
+    this.movies = new MoviesResource(transport);
+    this.quotes = new QuotesResource(transport);
+  }
+}
