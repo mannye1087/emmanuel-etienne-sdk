@@ -1,11 +1,12 @@
 export { LotrClient, DEFAULT_BASE_URL } from "./client.js";
 export type { LotrClientConfig } from "./client.js";
 
-export type { Movie, Quote, Page, SortDirection } from "./types.js";
+export type { Movie, Quote, Character, Page, SortDirection } from "./types.js";
 export type { ListOptions } from "./query/serialize.js";
 export type { IterateOptions } from "./resources/base.js";
 export type { MoviesResource } from "./resources/movies.js";
 export type { QuotesResource } from "./resources/quotes.js";
+export type { CharactersResource } from "./resources/characters.js";
 
 export {
   eq,

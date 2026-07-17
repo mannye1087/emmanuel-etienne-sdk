@@ -1,5 +1,6 @@
 import { ValidationError } from "./http/errors.js";
 import { HttpTransport, type FetchLike } from "./http/transport.js";
+import { CharactersResource } from "./resources/characters.js";
 import { MoviesResource } from "./resources/movies.js";
 import { QuotesResource } from "./resources/quotes.js";
 
@@ -39,6 +40,8 @@ export class LotrClient {
   readonly movies: MoviesResource;
   /** `/quote` endpoints. */
   readonly quotes: QuotesResource;
+  /** `/character` endpoints. */
+  readonly characters: CharactersResource;
 
   constructor(config: LotrClientConfig) {
     if (!config?.apiKey || config.apiKey.trim() === "") {
@@ -64,5 +67,6 @@ export class LotrClient {
 
     this.movies = new MoviesResource(transport);
     this.quotes = new QuotesResource(transport);
+    this.characters = new CharactersResource(transport);
   }
 }

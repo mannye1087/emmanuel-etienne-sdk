@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { LotrClient } from "../src/client.js";
 import { NotFoundError, ValidationError } from "../src/http/errors.js";
-import { gte } from "../src/query/filter.js";
-import type { Movie, Quote } from "../src/types.js";
+import { eq, gte } from "../src/query/filter.js";
+import type { Character, Movie, Quote } from "../src/types.js";
 import { envelope, mockFetch, type ScriptedReply } from "./helpers/mockFetch.js";
 
 const FELLOWSHIP: Movie = {
@@ -22,6 +22,14 @@ const QUOTE: Quote = {
   dialog: "You shall not pass!",
   movie: "5cd95395de30eff6ebccde5c",
   character: "5cd99d4bde30eff6ebccfea0",
+};
+
+const GANDALF: Character = {
+  _id: "5cd99d4bde30eff6ebccfea0",
+  name: "Gandalf",
+  race: "Maiar",
+  gender: "Male",
+  realm: "",
 };
 
 function client(...replies: ScriptedReply[]) {
@@ -123,6 +131,55 @@ describe("quotes", () => {
       `https://the-one-api.dev/v2/quote/${QUOTE._id}`,
     );
     expect(quote).toEqual(QUOTE);
+  });
+});
+
+describe("characters", () => {
+  it("lists characters with a filter and translates the envelope to a Page", async () => {
+    const { client: c, requests } = client({
+      body: envelope([GANDALF], { total: 1, limit: 10, page: 1, pages: 1 }),
+    });
+    const page = await c.characters.list({ filter: { race: eq("Maiar") } });
+
+    expect(requests[0]?.url).toBe(
+      "https://the-one-api.dev/v2/character?race=Maiar",
+    );
+    expect(page).toEqual({
+      items: [GANDALF],
+      total: 1,
+      limit: 10,
+      page: 1,
+      pages: 1,
+    });
+  });
+
+  it("gets a single character by id, unwrapping the one-element envelope", async () => {
+    const { client: c, requests } = client({ body: envelope([GANDALF]) });
+    const character = await c.characters.get(GANDALF._id);
+
+    expect(requests[0]?.url).toBe(
+      `https://the-one-api.dev/v2/character/${GANDALF._id}`,
+    );
+    expect(character).toEqual(GANDALF);
+  });
+
+  it("throws NotFoundError when the id matches nothing (API returns an empty 200)", async () => {
+    const { client: c } = client({ body: envelope([]) });
+    await expect(
+      c.characters.get("5cd99d4bde30eff6ebccfea1"),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("fetches a character's quotes with filters applied", async () => {
+    const { client: c, requests } = client({ body: envelope([QUOTE]) });
+    const page = await c.characters.quotes(GANDALF._id, {
+      filter: { dialog: /pass/i },
+    });
+
+    expect(requests[0]?.url).toBe(
+      `https://the-one-api.dev/v2/character/${GANDALF._id}/quote?dialog=/pass/i`,
+    );
+    expect(page.items).toEqual([QUOTE]);
   });
 });
 

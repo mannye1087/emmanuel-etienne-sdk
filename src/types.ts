@@ -29,6 +29,27 @@ export interface Quote {
   id?: string;
 }
 
+/**
+ * A character from Tolkien's legendarium.
+ *
+ * Only `_id` and `name` are reliably present; the biographical fields are
+ * sparsely populated in the dataset, so they are optional and may be absent
+ * or empty strings.
+ */
+export interface Character {
+  _id: string;
+  name: string;
+  race?: string;
+  gender?: string;
+  birth?: string;
+  death?: string;
+  hair?: string;
+  height?: string;
+  realm?: string;
+  spouse?: string;
+  wikiUrl?: string;
+}
+
 /** Sort direction for list requests. */
 export type SortDirection = "asc" | "desc";
 
