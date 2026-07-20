@@ -3,6 +3,8 @@ import { HttpTransport, type FetchLike } from "./http/transport.js";
 import { CharactersResource } from "./resources/characters.js";
 import { MoviesResource } from "./resources/movies.js";
 import { QuotesResource } from "./resources/quotes.js";
+import type { LoggingHandlers } from "./logging/events.js";
+import type { TelemetryConfig } from "./logging/telemetry.js";
 
 export interface LotrClientConfig {
   /** Access token from https://the-one-api.dev/sign-up. Required. */
@@ -18,6 +20,18 @@ export interface LotrClientConfig {
   maxRetries?: number;
   /** Custom fetch implementation (useful for testing or older runtimes). */
   fetch?: FetchLike;
+  /**
+   * Opt-in hooks for observing SDK activity — requests, retries, errors.
+   * Nothing is logged anywhere unless you provide a handler.
+   */
+  logging?: LoggingHandlers;
+  /**
+   * Opt-in admin telemetry: anonymized, structural usage data (no filter
+   * values, no response bodies, no API key) sent to an endpoint you
+   * configure. Disabled unless `enabled: true`; `endpoint` is required when
+   * enabled.
+   */
+  telemetry?: TelemetryConfig;
 }
 
 export const DEFAULT_BASE_URL = "https://the-one-api.dev/v2";
@@ -57,12 +71,20 @@ export class LotrClient {
       );
     }
 
+    if (config.telemetry?.enabled && !config.telemetry.endpoint) {
+      throw new ValidationError(
+        "telemetry.endpoint is required when telemetry.enabled is true",
+      );
+    }
+
     const transport = new HttpTransport({
       apiKey: config.apiKey,
       baseUrl: config.baseUrl ?? DEFAULT_BASE_URL,
       timeoutMs: config.timeoutMs ?? DEFAULTS.timeoutMs,
       maxRetries: config.maxRetries ?? DEFAULTS.maxRetries,
       fetch: fetchImpl,
+      logging: config.logging,
+      telemetry: config.telemetry,
     });
 
     this.movies = new MoviesResource(transport);

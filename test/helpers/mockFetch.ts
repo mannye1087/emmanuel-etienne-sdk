@@ -10,6 +10,7 @@ export interface RecordedRequest {
   url: string;
   method: string;
   headers: Record<string, string>;
+  body?: string;
 }
 
 export type ScriptedReply =
@@ -26,7 +27,9 @@ export function mockFetch(...replies: ScriptedReply[]): MockFetch {
   let call = 0;
 
   const fetch: FetchLike = async (url, init) => {
-    requests.push({ url, method: init.method, headers: init.headers });
+    const recorded: RecordedRequest = { url, method: init.method, headers: init.headers };
+    if (init.body !== undefined) recorded.body = init.body;
+    requests.push(recorded);
     const reply = replies[Math.min(call++, replies.length - 1)];
     if (reply === undefined) {
       throw new Error(`mockFetch: no reply scripted for request ${call}`);

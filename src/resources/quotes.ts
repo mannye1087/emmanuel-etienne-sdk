@@ -8,7 +8,7 @@ const PATH = "/quote";
 export class QuotesResource extends Resource {
   /** Fetch one page of quotes. */
   list(options?: ListOptions<Quote>): Promise<Page<Quote>> {
-    return this.listPage<Quote>(PATH, options);
+    return this.listPage<Quote>(PATH, "quote", options);
   }
 
   /**
@@ -16,11 +16,11 @@ export class QuotesResource extends Resource {
    * @throws NotFoundError when no quote has that id.
    */
   get(id: string): Promise<Quote> {
-    return this.getById<Quote>(PATH, id);
+    return this.getById<Quote>(PATH, "quote", id);
   }
 
   /** Lazily iterate all quotes matching `options`, paging automatically. */
   all(options?: IterateOptions<Quote>): AsyncGenerator<Quote, void, undefined> {
-    return this.iterate<Quote>(PATH, options);
+    return this.iterate<Quote>(PATH, "quote", options);
   }
 }

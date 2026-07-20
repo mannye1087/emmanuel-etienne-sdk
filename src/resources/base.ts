@@ -9,7 +9,8 @@
 
 import { NotFoundError, ValidationError } from "../http/errors.js";
 import type { HttpTransport } from "../http/transport.js";
-import { buildQuery, type ListOptions } from "../query/serialize.js";
+import { buildQuery, describeFilter, type ListOptions } from "../query/serialize.js";
+import type { SdkOperation } from "../logging/events.js";
 import type { ApiEnvelope, Page } from "../types.js";
 
 /** List options minus manual paging, for use with auto-paginating iteration. */
@@ -18,14 +19,28 @@ export type IterateOptions<T> = Omit<ListOptions<T>, "page" | "offset">;
 export abstract class Resource {
   constructor(protected readonly transport: HttpTransport) {}
 
-  /** Fetch one page of results. */
+  /**
+   * Fetch one page of results.
+   * `resource` is a short label (e.g. `"movie"`, `"movie.quotes"`) attached
+   * to observability events and telemetry — purely descriptive, no effect
+   * on the request itself.
+   */
   protected async listPage<T>(
     path: string,
+    resource: string,
     options?: ListOptions<T>,
+    operation: SdkOperation = "list",
   ): Promise<Page<T>> {
     const envelope = await this.transport.get<ApiEnvelope<T>>(
       path,
       buildQuery(options),
+      {
+        resource,
+        operation,
+        filters: describeFilter(options?.filter),
+        requestedLimit: options?.limit,
+        page: options?.page,
+      },
     );
     return toPage(envelope);
   }
@@ -39,9 +54,14 @@ export abstract class Resource {
    * into a proper {@link NotFoundError} so callers get one consistent
    * "not found" signal.
    */
-  protected async getById<T>(basePath: string, id: string): Promise<T> {
-    const item = (await this.listPage<T>(`${basePath}/${validateId(id)}`))
-      .items[0];
+  protected async getById<T>(
+    basePath: string,
+    resource: string,
+    id: string,
+  ): Promise<T> {
+    const item = (
+      await this.listPage<T>(`${basePath}/${validateId(id)}`, resource, undefined, "get")
+    ).items[0];
     if (item === undefined) {
       throw new NotFoundError(`No resource at ${basePath} with id "${id}"`, 404);
     }
@@ -54,12 +74,13 @@ export abstract class Resource {
    */
   protected async *iterate<T>(
     path: string,
+    resource: string,
     options?: IterateOptions<T>,
   ): AsyncGenerator<T, void, undefined> {
     let page = 1;
     let pages: number;
     do {
-      const result = await this.listPage<T>(path, { ...options, page });
+      const result = await this.listPage<T>(path, resource, { ...options, page }, "all");
       yield* result.items;
       // Fall back to a single page if the API ever omits page metadata.
       pages = result.pages ?? 1;

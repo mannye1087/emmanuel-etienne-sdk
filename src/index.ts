@@ -3,6 +3,7 @@ export type { LotrClientConfig } from "./client.js";
 
 export type { Movie, Quote, Character, Page, SortDirection } from "./types.js";
 export type { ListOptions } from "./query/serialize.js";
+export type { FilterShape } from "./query/serialize.js";
 export type { IterateOptions } from "./resources/base.js";
 export type { MoviesResource } from "./resources/movies.js";
 export type { QuotesResource } from "./resources/quotes.js";
@@ -35,3 +36,19 @@ export {
   TimeoutError,
   ValidationError,
 } from "./http/errors.js";
+
+export type {
+  LoggingHandlers,
+  SdkOperation,
+  RequestEvent,
+  RetryEvent,
+  ResponseEvent,
+  ErrorEvent,
+  LoggingErrorEvent,
+} from "./logging/events.js";
+export type {
+  TelemetryConfig,
+  TelemetryCallContext,
+  TelemetryPayload,
+  ErrorCategory,
+} from "./logging/telemetry.js";

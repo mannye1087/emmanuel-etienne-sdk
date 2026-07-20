@@ -27,4 +27,18 @@ describe("LotrClient configuration", () => {
     }).quotes.list();
     expect(mock.requests[0]?.url).toBe("https://staging.example.test/v2/quote");
   });
+
+  it("requires telemetry.endpoint when telemetry.enabled is true", () => {
+    expect(
+      () => new LotrClient({ apiKey: "k", telemetry: { enabled: true } }),
+    ).toThrow(ValidationError);
+
+    expect(
+      () =>
+        new LotrClient({
+          apiKey: "k",
+          telemetry: { enabled: true, endpoint: "https://telemetry.example.test/collect" },
+        }),
+    ).not.toThrow();
+  });
 });

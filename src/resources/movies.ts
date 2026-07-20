@@ -8,7 +8,7 @@ const PATH = "/movie";
 export class MoviesResource extends Resource {
   /** Fetch one page of movies. */
   list(options?: ListOptions<Movie>): Promise<Page<Movie>> {
-    return this.listPage<Movie>(PATH, options);
+    return this.listPage<Movie>(PATH, "movie", options);
   }
 
   /**
@@ -16,7 +16,7 @@ export class MoviesResource extends Resource {
    * @throws NotFoundError when no movie has that id.
    */
   get(id: string): Promise<Movie> {
-    return this.getById<Movie>(PATH, id);
+    return this.getById<Movie>(PATH, "movie", id);
   }
 
   /**
@@ -25,11 +25,11 @@ export class MoviesResource extends Resource {
    * movies return empty pages.
    */
   quotes(movieId: string, options?: ListOptions<Quote>): Promise<Page<Quote>> {
-    return this.listPage<Quote>(`${PATH}/${encodeURIComponent(movieId)}/quote`, options);
+    return this.listPage<Quote>(`${PATH}/${encodeURIComponent(movieId)}/quote`, "movie.quotes", options);
   }
 
   /** Lazily iterate all movies matching `options`, paging automatically. */
   all(options?: IterateOptions<Movie>): AsyncGenerator<Movie, void, undefined> {
-    return this.iterate<Movie>(PATH, options);
+    return this.iterate<Movie>(PATH, "movie", options);
   }
 }

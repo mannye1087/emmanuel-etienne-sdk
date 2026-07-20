@@ -77,6 +77,30 @@ export function buildQuery<T>(options: ListOptions<T> = {}): string {
   return parts.join("&");
 }
 
+/** Field + operator only — never the filter value, which may carry the consumer's own data. */
+export interface FilterShape {
+  field: string;
+  operator: string;
+}
+
+/**
+ * Describe the *structure* of a filter (which fields, which operators) without
+ * exposing any of the values. Used for admin telemetry, where we want to know
+ * usage patterns but have no legitimate reason to see the consumer's data.
+ */
+export function describeFilter<T>(filter?: Filter<T>): FilterShape[] {
+  if (!filter) return [];
+  const shapes: FilterShape[] = [];
+  for (const [field, input] of Object.entries(filter)) {
+    if (input === undefined) continue;
+    shapes.push({
+      field,
+      operator: toCondition(input as FilterValue | RegExp | FilterCondition).operator,
+    });
+  }
+  return shapes;
+}
+
 function serializeCondition(field: string, condition: FilterCondition): string {
   const key = encodeURIComponent(field);
 

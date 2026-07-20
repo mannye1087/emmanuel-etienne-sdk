@@ -8,7 +8,7 @@ const PATH = "/character";
 export class CharactersResource extends Resource {
   /** Fetch one page of characters. */
   list(options?: ListOptions<Character>): Promise<Page<Character>> {
-    return this.listPage<Character>(PATH, options);
+    return this.listPage<Character>(PATH, "character", options);
   }
 
   /**
@@ -16,7 +16,7 @@ export class CharactersResource extends Resource {
    * @throws NotFoundError when no character has that id.
    */
   get(id: string): Promise<Character> {
-    return this.getById<Character>(PATH, id);
+    return this.getById<Character>(PATH, "character", id);
   }
 
   /**
@@ -25,11 +25,11 @@ export class CharactersResource extends Resource {
    * who never appear in those films return empty pages.
    */
   quotes(characterId: string, options?: ListOptions<Quote>): Promise<Page<Quote>> {
-    return this.listPage<Quote>(`${PATH}/${encodeURIComponent(characterId)}/quote`, options);
+    return this.listPage<Quote>(`${PATH}/${encodeURIComponent(characterId)}/quote`, "character.quotes", options);
   }
 
   /** Lazily iterate all characters matching `options`, paging automatically. */
   all(options?: IterateOptions<Character>): AsyncGenerator<Character, void, undefined> {
-    return this.iterate<Character>(PATH, options);
+    return this.iterate<Character>(PATH, "character", options);
   }
 }
